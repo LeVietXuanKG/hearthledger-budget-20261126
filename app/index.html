@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthledger — Household Budget &amp; Zero-Based Cashflow</title>
+<link rel="stylesheet" href="styles/main.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/" aria-label="Hearthledger home">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+        <rect x="2" y="2" width="28" height="28" rx="8" fill="#14453D"/>
+        <path d="M8 16.5L16 9.5L24 16.5V23.5H19V18.5H13V23.5H8V16.5Z" fill="#F6F3EC"/>
+        <circle cx="16" cy="15.2" r="1.9" fill="#D49A3A"/>
+      </svg>
+      <span class="brand-text">
+        <strong>Hearthledger</strong>
+        <small>Chen Household · Nov 2026</small>
+      </span>
+    </a>
+
+    <nav class="main-nav" id="main-nav" aria-label="Primary sections">
+      <a href="#/" data-route="overview">Overview</a>
+      <a href="#/plan" data-route="plan">Envelopes &amp; Plan</a>
+      <a href="#/transactions" data-route="transactions">Transactions</a>
+      <a href="#/bills" data-route="bills">Bills Calendar</a>
+      <a href="#/goals" data-route="goals">Goals &amp; Debt</a>
+      <a href="#/reports" data-route="reports">Reports</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="zero-pill" id="zero-based-pill">Zero-Based · $0 left</span>
+      <button type="button" class="btn btn-primary" id="open-quick-add">+ Log Expense</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell" id="app" tabindex="-1"></main>
+
+<dialog class="modal" id="expense-modal" aria-labelledby="expense-modal-title">
+  <form class="modal-card" id="expense-modal-form" method="dialog">
+    <div class="modal-head">
+      <h2 id="expense-modal-title">Record Household Transaction</h2>
+      <button type="button" class="icon-btn" id="close-quick-add" aria-label="Close">&times;</button>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span>Type</span>
+        <select name="type" id="tx-type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Date</span>
+        <input type="date" name="date" id="tx-date" value="2026-11-18" required>
+      </label>
+      <label class="field field-wide">
+        <span>Payee / Description</span>
+        <input type="text" name="merchant" id="tx-merchant" placeholder="e.g., Trader Joe's Weekly Groceries" required>
+      </label>
+      <label class="field">
+        <span>Envelope</span>
+        <select name="envelopeId" id="tx-envelope"></select>
+      </label>
+      <label class="field">
+        <span>Amount (USD)</span>
+        <input type="number" name="amount" id="tx-amount" min="0.01" step="0.01" placeholder="64.50" required>
+      </label>
+      <label class="field field-wide">
+        <span>Household Note (optional)</span>
+        <input type="text" name="note" id="tx-note" placeholder="Pantry restock + school lunches">
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" id="cancel-quick-add">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save to Ledger</button>
+    </div>
+  </form>
+</dialog>
+
+<nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation">
+  <a href="#/" data-route="overview"><span>Home</span></a>
+  <a href="#/plan" data-route="plan"><span>Plan</span></a>
+  <a href="#/transactions" data-route="transactions"><span>Ledger</span></a>
+  <a href="#/bills" data-route="bills"><span>Bills</span></a>
+  <a href="#/goals" data-route="goals"><span>Goals</span></a>
+</nav>
+
+<footer class="site-footer">
+  <span>Hearthledger · Local-first household budget · Zero tracking · Saved on this device</span>
+  <span class="footer-links">
+    <a href="#/plan">Zero-Based Envelopes</a>
+    <a href="#/bills">Bill Schedule</a>
+    <a href="#/reports">6-Month Reports &amp; Backup</a>
+  </span>
+</footer>
+</body>
+</html>

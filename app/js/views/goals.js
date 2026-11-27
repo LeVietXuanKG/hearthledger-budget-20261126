@@ -1,0 +1,169 @@
+import {
+  computeRule503020,
+  formatMoney,
+  setDebtSimulation,
+  simulateDebtPayoff,
+  updateGoalContribution,
+} from '../store.js';
+import { escapeHtml, renderDebtPayoffSvg } from '../charts.js';
+
+export function render(root, state) {
+  const rule = computeRule503020(state);
+  const sim = simulateDebtPayoff(state.debts, state.debtExtraMonthly, state.debtStrategy);
+  const emergencyGoal = state.goals[0];
+  const monthlyNeeds = Math.max(1, rule.needs.amount);
+  const runwayMonths = emergencyGoal ? emergencyGoal.current / monthlyNeeds : 0;
+
+  const totalSavedCash = state.goals.reduce((s, g) => s + Number(g.current || 0), 0);
+  const netCashVsDebt = totalSavedCash - sim.totalDebt;
+
+  const goalsHtml = state.goals.map((g, idx) => {
+    const pct = Math.min(100, Math.round((g.current / Math.max(1, g.target)) * 100));
+    const rem = Math.max(0, g.target - g.current);
+    const monthsLeft = rem === 0 ? 0 : Math.ceil(rem / Math.max(1, g.monthly));
+    const dynNote = idx === 0
+      ? `Covers ${runwayMonths.toFixed(1)} of 6.0 months of core Needs (${formatMoney(monthlyNeeds)}/mo)`
+      : g.note;
+    return `
+      <div class="goal-card">
+        <div class="goal-top">
+          <strong>${escapeHtml(g.name)}</strong>
+          <span class="num"><strong>${formatMoney(g.current)}</strong> / ${formatMoney(g.target)} (${pct}%)</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%;background:${g.color}"></div>
+        </div>
+        <div class="goal-meta">
+          <span>${escapeHtml(dynNote)}</span>
+          <span class="num">${monthsLeft === 0 ? 'Funded ✓' : `${monthsLeft} mo left @ `}<input class="budget-input" style="width:68px;padding:2px 5px;font-size:0.78rem" type="number" min="25" step="25" value="${g.monthly}" data-goal-mo="${g.id}" aria-label="Monthly funding for ${escapeHtml(g.name)}">/mo</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const debtRows = state.debts.map((d) => `
+    <tr>
+      <td><span class="env-dot" style="display:inline-block;margin-right:7px;background:${d.color}"></span><strong>${escapeHtml(d.name)}</strong></td>
+      <td class="r">${formatMoney(d.balance)}</td>
+      <td class="r">${d.apr.toFixed(1)}%</td>
+      <td class="r">${formatMoney(d.minPay)}/mo</td>
+    </tr>
+  `).join('');
+
+  const stratDiff = sim.alternate.totalInterest - sim.accelerated.totalInterest;
+  const stratNote = stratDiff > 1
+    ? `${sim.strategy === 'avalanche' ? 'Avalanche' : 'Snowball'} saves ${formatMoney(stratDiff)} more interest than ${sim.strategy === 'avalanche' ? 'Snowball' : 'Avalanche'}.`
+    : 'Both strategies yield nearly identical interest on these balances.';
+
+  root.innerHTML = `
+    <section class="page-head">
+      <div>
+        <h1>Emergency Runway, Sinking Funds &amp; Debt Simulator</h1>
+        <p>Emergency reserve covers <strong class="num">${runwayMonths.toFixed(1)} months</strong> of core Needs (${formatMoney(monthlyNeeds)}/mo) · Total household debt <strong class="num">${formatMoney(sim.totalDebt)}</strong></p>
+      </div>
+      <div class="head-tools">
+        <span class="badge badge-ok">Runway: ${runwayMonths.toFixed(1)} / 6.0 mo</span>
+        <span class="badge badge-info">Debt-Free in ${sim.accelerated.months} mo</span>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <h2>Household Savings &amp; Sinking Funds</h2>
+            <small>Edit monthly funding to recalculate ETA</small>
+          </div>
+          <div class="goal-list">${goalsHtml}</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Liquid Cash vs. Debt Position</h2>
+            <span class="badge ${netCashVsDebt >= 0 ? 'badge-ok' : 'badge-warn'}">${netCashVsDebt >= 0 ? 'Net Cash Positive' : 'Building Buffer'}</span>
+          </div>
+          <div class="sim-stats" style="margin-bottom:0">
+            <div class="sim-stat">
+              <small>Cash &amp; Sinking</small>
+              <strong>${formatMoney(totalSavedCash)}</strong>
+              <div style="font-size:0.74rem;color:var(--ink-muted)">4 funded goals</div>
+            </div>
+            <div class="sim-stat">
+              <small>Total Debt</small>
+              <strong style="color:var(--terracotta)">${formatMoney(sim.totalDebt)}</strong>
+              <div style="font-size:0.74rem;color:var(--ink-muted)">3 active accounts</div>
+            </div>
+            <div class="sim-stat">
+              <small>Net Liquid</small>
+              <strong>${netCashVsDebt >= 0 ? '+' : ''}${formatMoney(netCashVsDebt)}</strong>
+              <div style="font-size:0.74rem;color:var(--sage);font-weight:600">+$1,460/mo saved</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Debt Payoff Simulator (Avalanche vs. Snowball)</h2>
+          <span class="badge badge-ok">Saves ${formatMoney(sim.interestSaved)}</span>
+        </div>
+
+        <div class="sim-controls">
+          <div class="seg-toggle" role="group" aria-label="Payoff strategy">
+            <button type="button" data-strat="avalanche" class="${sim.strategy === 'avalanche' ? 'active' : ''}">Avalanche (Highest APR)</button>
+            <button type="button" data-strat="snowball" class="${sim.strategy === 'snowball' ? 'active' : ''}">Snowball (Lowest Bal)</button>
+          </div>
+          <label class="slider-wrap">
+            <span>Extra/mo: <strong class="num" id="extra-val">${formatMoney(sim.extraMonthly)}</strong></span>
+            <input type="range" id="debt-extra-slider" min="0" max="1000" step="25" value="${sim.extraMonthly}">
+          </label>
+        </div>
+
+        <div class="sim-stats">
+          <div class="sim-stat">
+            <small>Debt-Free Timeline</small>
+            <strong>${sim.accelerated.months} months</strong>
+            <div style="font-size:0.74rem;color:var(--sage);font-weight:600">${sim.monthsSaved} months faster</div>
+          </div>
+          <div class="sim-stat">
+            <small>Interest Saved</small>
+            <strong>${formatMoney(sim.interestSaved)}</strong>
+            <div style="font-size:0.74rem;color:var(--ink-muted)">Total int: ${formatMoney(sim.accelerated.totalInterest)}</div>
+          </div>
+          <div class="sim-stat">
+            <small>Total Monthly Pay</small>
+            <strong>${formatMoney(state.debts.reduce((s, d) => s + d.minPay, 0) + sim.extraMonthly)}</strong>
+            <div style="font-size:0.74rem;color:var(--ink-muted)">$600 min + ${formatMoney(sim.extraMonthly)} extra</div>
+          </div>
+        </div>
+
+        ${renderDebtPayoffSvg(sim)}
+        <div class="chart-caption">
+          <span>Payoff order: ${escapeHtml(sim.accelerated.order.join(' → '))}</span>
+          <span>${escapeHtml(stratNote)}</span>
+        </div>
+
+        <table class="plan-table" style="margin-top:10px">
+          <thead>
+            <tr><th>Account</th><th class="r">Balance</th><th class="r">APR</th><th class="r">Minimum</th></tr>
+          </thead>
+          <tbody>${debtRows}</tbody>
+        </table>
+      </div>
+    </section>
+  `;
+
+  root.querySelectorAll('[data-strat]').forEach((btn) => {
+    btn.addEventListener('click', () => setDebtSimulation(btn.getAttribute('data-strat'), state.debtExtraMonthly));
+  });
+  const slider = root.querySelector('#debt-extra-slider');
+  slider?.addEventListener('input', () => {
+    const lbl = root.querySelector('#extra-val');
+    if (lbl) lbl.textContent = formatMoney(slider.value);
+  });
+  slider?.addEventListener('change', () => setDebtSimulation(state.debtStrategy, Number(slider.value)));
+
+  root.querySelectorAll('[data-goal-mo]').forEach((inp) => {
+    inp.addEventListener('change', () => updateGoalContribution(inp.getAttribute('data-goal-mo'), inp.value));
+  });
+}
