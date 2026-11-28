@@ -11,24 +11,24 @@ export function escapeHtml(str) {
 export function renderCashflowWaterfallSvg(summary, rule) {
   const total = Math.max(1, summary.totalIncome);
   const rows = [
-    { label: 'Monthly Take-Home', value: summary.totalIncome, color: '#14453D', sub: '4 biweekly paychecks' },
-    { label: 'Essential Needs', value: rule.needs.amount, color: '#2D7A5E', sub: `${rule.needs.pct.toFixed(0)}% of income` },
-    { label: 'Flexible Wants', value: rule.wants.amount, color: '#C8553D', sub: `${rule.wants.pct.toFixed(0)}% of income` },
-    { label: 'Savings & Debt Extra', value: rule.savings.amount, color: '#B57D24', sub: `${rule.savings.pct.toFixed(0)}% wealth build` },
+    { label: 'Monthly Take-Home', value: summary.totalIncome, color: '#0F2942', sub: '2 paydays · 4 deposits' },
+    { label: 'Essential Needs', value: rule.needs.amount, color: '#366291', sub: `${rule.needs.pct.toFixed(0)}% of income` },
+    { label: 'Flexible Wants', value: rule.wants.amount, color: '#D6453A', sub: `${rule.wants.pct.toFixed(0)}% of income` },
+    { label: 'Savings & Debt Extra', value: rule.savings.amount, color: '#0B7A6F', sub: `${rule.savings.pct.toFixed(0)}% wealth build` },
   ];
   const maxBar = 250;
   const parts = rows.map((r, idx) => {
-    const y = 14 + idx * 48;
+    const y = 12 + idx * 46;
     const w = Math.max(10, Math.round((r.value / total) * maxBar));
     return `
-      <text x="4" y="${y + 13}" font-size="11.5" font-weight="700" fill="#1A2321">${escapeHtml(r.label)}</text>
-      <text x="4" y="${y + 27}" font-size="10" fill="#566360">${escapeHtml(r.sub)}</text>
-      <rect x="148" y="${y + 4}" width="${maxBar}" height="20" rx="5" fill="#EFECE4"/>
+      <text x="4" y="${y + 13}" font-size="11.5" font-weight="700" fill="#0F1E2E">${escapeHtml(r.label)}</text>
+      <text x="4" y="${y + 27}" font-size="10" fill="#526275">${escapeHtml(r.sub)}</text>
+      <rect x="148" y="${y + 4}" width="${maxBar}" height="20" rx="5" fill="#EDF1F7"/>
       <rect x="148" y="${y + 4}" width="${w}" height="20" rx="5" fill="${r.color}"/>
-      <text x="${148 + maxBar + 8}" y="${y + 18}" font-size="11.5" font-weight="700" fill="#1A2321">${formatMoney(r.value)}</text>
+      <text x="${148 + maxBar + 8}" y="${y + 18}" font-size="11.5" font-weight="700" fill="#0F1E2E">${formatMoney(r.value)}</text>
     `;
   });
-  return `<svg class="chart-svg" viewBox="0 0 462 208" role="img" aria-label="Monthly cashflow allocation waterfall">${parts.join('')}</svg>`;
+  return `<svg class="chart-svg" viewBox="0 0 462 198" role="img" aria-label="Monthly cashflow allocation waterfall">${parts.join('')}</svg>`;
 }
 
 export function renderDebtPayoffSvg(sim) {
@@ -56,14 +56,14 @@ export function renderDebtPayoffSvg(sim) {
     const y = padT + (1 - frac) * plotH;
     const val = Math.round((maxBal * frac) / 1000);
     return `
-      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E6E0D4" stroke-dasharray="${frac === 0 ? '' : '3 3'}"/>
-      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#687572">$${val}k</text>
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#DCE3ED" stroke-dasharray="${frac === 0 ? '' : '3 3'}"/>
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#526275">$${val}k</text>
     `;
   });
 
   const xTicks = [0, Math.round(maxMonths * 0.25), Math.round(maxMonths * 0.5), Math.round(maxMonths * 0.75), maxMonths].map((m) => {
     const x = padL + (m / maxMonths) * plotW;
-    return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#687572">Mo ${m}</text>`;
+    return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="10" fill="#526275">Mo ${m}</text>`;
   });
 
   const accEndX = padL + (sim.accelerated.months / maxMonths) * plotW;
@@ -75,15 +75,15 @@ export function renderDebtPayoffSvg(sim) {
     <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Debt payoff trajectory comparison">
       ${gridLines.join('')}
       ${xTicks.join('')}
-      <path d="${accArea}" fill="rgba(20, 69, 61, 0.11)"/>
-      <path d="${toPath(sim.baseline.curve)}" fill="none" stroke="#C8553D" stroke-width="2.2" stroke-dasharray="5 4"/>
-      <path d="${toPath(sim.accelerated.curve)}" fill="none" stroke="#14453D" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="${accEndX.toFixed(1)}" cy="${(padT + plotH).toFixed(1)}" r="4.5" fill="#14453D"/>
-      <circle cx="${baseEndX.toFixed(1)}" cy="${(padT + plotH).toFixed(1)}" r="4" fill="#C8553D"/>
-      <rect x="${Math.max(padL + 6, accEndX - 118).toFixed(1)}" y="${padT + plotH - 36}" width="112" height="19" rx="5" fill="#FFFFFF" fill-opacity="0.92" stroke="#D5E3DE"/>
-      <text x="${Math.max(padL + 12, accEndX - 112).toFixed(1)}" y="${padT + plotH - 23}" font-size="10.5" font-weight="700" fill="#14453D">Debt-free: ${sim.accelerated.months} mo</text>
-      <rect x="${Math.max(padL + 10, baseEndX - 116).toFixed(1)}" y="${padT + 6}" width="114" height="19" rx="5" fill="#FFFFFF" fill-opacity="0.92" stroke="#F0CEC6"/>
-      <text x="${Math.max(padL + 16, baseEndX - 110).toFixed(1)}" y="${padT + 19}" font-size="10" font-weight="700" fill="#C8553D">Minimums: ${sim.baseline.months} mo</text>
+      <path d="${accArea}" fill="rgba(11, 122, 111, 0.12)"/>
+      <path d="${toPath(sim.baseline.curve)}" fill="none" stroke="#D6453A" stroke-width="2.2" stroke-dasharray="5 4"/>
+      <path d="${toPath(sim.accelerated.curve)}" fill="none" stroke="#0F2942" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${accEndX.toFixed(1)}" cy="${(padT + plotH).toFixed(1)}" r="4.5" fill="#0F2942"/>
+      <circle cx="${baseEndX.toFixed(1)}" cy="${(padT + plotH).toFixed(1)}" r="4" fill="#D6453A"/>
+      <rect x="${Math.min(w - padR - 116, accEndX + 10).toFixed(1)}" y="${padT + plotH - 28}" width="112" height="19" rx="5" fill="#FFFFFF" fill-opacity="0.95" stroke="#B7E1DA"/>
+      <text x="${Math.min(w - padR - 110, accEndX + 16).toFixed(1)}" y="${padT + plotH - 15}" font-size="10.5" font-weight="700" fill="#0F2942">Debt-free: ${sim.accelerated.months} mo</text>
+      <rect x="${Math.max(padL + 10, baseEndX - 116).toFixed(1)}" y="${padT + 6}" width="114" height="19" rx="5" fill="#FFFFFF" fill-opacity="0.94" stroke="#F4C4C0"/>
+      <text x="${Math.max(padL + 16, baseEndX - 110).toFixed(1)}" y="${padT + 19}" font-size="10" font-weight="700" fill="#D6453A">Minimums: ${sim.baseline.months} mo</text>
     </svg>
   `;
 }
@@ -102,8 +102,8 @@ export function renderMonthlyTrendSvg(history) {
   const grid = [0, 2000, 4000, 6000, 8000].map((v) => {
     const y = padT + (1 - v / maxVal) * plotH;
     return `
-      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E6E0D4" stroke-dasharray="${v === 0 ? '' : '3 3'}"/>
-      <text x="${padL - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#687572">$${v / 1000}k</text>
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#DCE3ED" stroke-dasharray="${v === 0 ? '' : '3 3'}"/>
+      <text x="${padL - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#526275">$${v / 1000}k</text>
     `;
   });
 
@@ -121,11 +121,11 @@ export function renderMonthlyTrendSvg(history) {
     const ySaved = yWants - hSaved;
     const rate = Math.round((row.saved / row.income) * 100);
     return `
-      <rect x="${x.toFixed(1)}" y="${yNeeds.toFixed(1)}" width="${barW.toFixed(1)}" height="${hNeeds.toFixed(1)}" fill="#14453D"/>
-      <rect x="${x.toFixed(1)}" y="${yWants.toFixed(1)}" width="${barW.toFixed(1)}" height="${hWants.toFixed(1)}" fill="#C8553D"/>
-      <rect x="${x.toFixed(1)}" y="${ySaved.toFixed(1)}" width="${barW.toFixed(1)}" height="${hSaved.toFixed(1)}" rx="3" fill="#B57D24"/>
-      <text x="${cx.toFixed(1)}" y="${(ySaved - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#8A5A0F">${rate}%</text>
-      <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="#3D4A47">${escapeHtml(row.month)}</text>
+      <rect x="${x.toFixed(1)}" y="${yNeeds.toFixed(1)}" width="${barW.toFixed(1)}" height="${hNeeds.toFixed(1)}" fill="#0F2942"/>
+      <rect x="${x.toFixed(1)}" y="${yWants.toFixed(1)}" width="${barW.toFixed(1)}" height="${hWants.toFixed(1)}" fill="#D6453A"/>
+      <rect x="${x.toFixed(1)}" y="${ySaved.toFixed(1)}" width="${barW.toFixed(1)}" height="${hSaved.toFixed(1)}" rx="3" fill="#0B7A6F"/>
+      <text x="${cx.toFixed(1)}" y="${(ySaved - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#0B7A6F">${rate}%</text>
+      <text x="${cx.toFixed(1)}" y="${h - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="#0F1E2E">${escapeHtml(row.month)}</text>
     `;
   });
 

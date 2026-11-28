@@ -43,7 +43,7 @@ export function render(root, state) {
       ${p.items.map((e) => `<div class="paycheck-row"><span>${escapeHtml(e.name)}</span><span>${formatMoney(e.planned)}</span></div>`).join('')}
       <div class="paycheck-row">
         <span>Unassigned Buffer</span>
-        <span style="color:${p.buffer < 0 ? 'var(--terracotta)' : 'var(--spruce)'}">${formatMoney(p.buffer)}</span>
+        <span style="color:${p.buffer < 0 ? 'var(--coral)' : 'var(--teal)'}">${formatMoney(p.buffer)}</span>
       </div>
     </div>
   `;

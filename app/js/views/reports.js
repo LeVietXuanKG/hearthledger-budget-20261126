@@ -1,11 +1,10 @@
 import {
   computeBudgetSummary,
   computeRule503020,
-  exportSnapshotJson,
   formatMoney,
-  importSnapshotJson,
   resetDemoData,
 } from '../store.js';
+import { exportSnapshotJson, importSnapshotJson } from '../portability.js';
 import { escapeHtml, renderMonthlyTrendSvg } from '../charts.js';
 
 export function render(root, state) {
@@ -30,7 +29,7 @@ export function render(root, state) {
       <div class="card">
         <div class="card-head">
           <h2>Jun–Nov 2026 Cashflow &amp; Savings Rate Trend</h2>
-          <small>Needs (spruce) · Wants (terracotta) · Saved (gold)</small>
+          <small>Needs (cobalt) · Wants (coral) · Saved (teal)</small>
         </div>
         ${renderMonthlyTrendSvg(state.history)}
         <table class="plan-table" style="margin-top:10px">
@@ -44,7 +43,7 @@ export function render(root, state) {
                 <td class="r">${formatMoney(r.income)}</td>
                 <td class="r">${formatMoney(r.needs)}</td>
                 <td class="r">${formatMoney(r.wants)}</td>
-                <td class="r" style="color:var(--spruce);font-weight:700">${formatMoney(r.saved)}</td>
+                <td class="r" style="color:var(--teal);font-weight:700">${formatMoney(r.saved)}</td>
                 <td class="r"><span class="badge badge-ok">${((r.saved / r.income) * 100).toFixed(1)}%</span></td>
               </tr>
             `).join('')}
@@ -69,7 +68,7 @@ export function render(root, state) {
             </div>
             <div class="rule-cell">
               <small>Savings (Goal &ge;20%)</small>
-              <strong style="color:var(--spruce)">${rule.savings.pct.toFixed(1)}%</strong>
+              <strong style="color:var(--teal)">${rule.savings.pct.toFixed(1)}%</strong>
             </div>
           </div>
           <p style="font-size:0.83rem;color:var(--ink-muted);margin:12px 0 0">
@@ -94,7 +93,7 @@ export function render(root, state) {
             </label>
             <button type="button" class="btn btn-ghost" id="reset-demo-btn">Reset Sample Household</button>
           </div>
-          <div id="backup-msg" style="font-size:0.78rem;margin-top:8px;color:var(--spruce)"></div>
+          <div id="backup-msg" style="font-size:0.78rem;margin-top:8px;color:var(--teal)"></div>
         </div>
       </div>
     </section>
@@ -106,7 +105,7 @@ export function render(root, state) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'hearthledger-backup-2026-11.json';
+    a.download = 'tallymark-backup-2026-11.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
@@ -118,7 +117,7 @@ export function render(root, state) {
       importSnapshotJson(await file.text());
       if (msg) msg.textContent = 'Backup restored successfully.';
     } catch (err) {
-      if (msg) { msg.style.color = 'var(--terracotta)'; msg.textContent = err.message; }
+      if (msg) { msg.style.color = 'var(--coral)'; msg.textContent = err.message; }
     }
   });
   root.querySelector('#reset-demo-btn')?.addEventListener('click', () => resetDemoData());

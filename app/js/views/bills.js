@@ -25,7 +25,7 @@ export function render(root, state) {
     ].join('');
     calCells.push(`
       <div class="cal-cell ${d === TODAY_DAY ? 'today' : ''}">
-        <div class="cal-day"><span>${d}</span>${d === TODAY_DAY ? '<span style="color:var(--spruce)">Today</span>' : ''}</div>
+        <div class="cal-day"><span>${d}</span>${d === TODAY_DAY ? '<span style="color:var(--cobalt)">Today</span>' : ''}</div>
         ${pills}
       </div>
     `);

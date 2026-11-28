@@ -22,7 +22,6 @@ const modal = document.getElementById('expense-modal');
 const modalForm = document.getElementById('expense-modal-form');
 const envSelect = document.getElementById('tx-envelope');
 
-let activeRoute = 'overview';
 let renderToken = 0;
 
 function parseHashRoute() {
@@ -72,7 +71,6 @@ export function openQuickAddModal(preselectEnvelopeId = null) {
 
 async function renderCurrentRoute() {
   const routeKey = parseHashRoute();
-  activeRoute = routeKey;
   syncActiveNav(routeKey);
   const state = getState();
   updateHeaderStatus(state);
@@ -85,7 +83,7 @@ async function renderCurrentRoute() {
   const renderFn = mod.render || mod.default;
   appRoot.innerHTML = '';
   renderFn(appRoot, state, { openQuickAddModal });
-  document.title = `${entry.title} — Hearthledger`;
+  document.title = `${entry.title} — Tallymark`;
 }
 
 function wireGlobalControls() {

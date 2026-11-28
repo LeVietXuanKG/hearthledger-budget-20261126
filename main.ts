@@ -18,7 +18,7 @@ function copyDirectoryFresh(src: string, dst: string): void {
   if (existsSync(src)) cpSync(src, dst, { recursive: true });
 }
 
-function publishHearthledgerSite(): void {
+function publishTallymarkSite(): void {
   mkdirSync(OUTPUT_DIR, { recursive: true });
   copyDirectoryFresh(join(PROJECT_ROOT, 'app'), join(OUTPUT_DIR, 'app'));
   copyDirectoryFresh(join(PROJECT_ROOT, 'screenshots'), join(OUTPUT_DIR, 'screenshots'));
@@ -27,4 +27,4 @@ function publishHearthledgerSite(): void {
   writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossierPayload);
 }
 
-publishHearthledgerSite();
+publishTallymarkSite();

@@ -1,8 +1,8 @@
 import {
   deleteTransaction,
-  exportTransactionsCsv,
   formatMoney,
 } from '../store.js';
+import { exportTransactionsCsv } from '../portability.js';
 import { escapeHtml } from '../charts.js';
 
 let searchQuery = '';
@@ -109,7 +109,7 @@ export function render(root, state, { openQuickAddModal }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'hearthledger-nov-2026.csv';
+    a.download = 'tallymark-nov-2026.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });

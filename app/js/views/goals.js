@@ -2,9 +2,9 @@ import {
   computeRule503020,
   formatMoney,
   setDebtSimulation,
-  simulateDebtPayoff,
   updateGoalContribution,
 } from '../store.js';
+import { simulateDebtPayoff } from '../debt-math.js';
 import { escapeHtml, renderDebtPayoffSvg } from '../charts.js';
 
 export function render(root, state) {
@@ -90,13 +90,13 @@ export function render(root, state) {
             </div>
             <div class="sim-stat">
               <small>Total Debt</small>
-              <strong style="color:var(--terracotta)">${formatMoney(sim.totalDebt)}</strong>
+              <strong style="color:var(--coral)">${formatMoney(sim.totalDebt)}</strong>
               <div style="font-size:0.74rem;color:var(--ink-muted)">3 active accounts</div>
             </div>
             <div class="sim-stat">
               <small>Net Liquid</small>
               <strong>${netCashVsDebt >= 0 ? '+' : ''}${formatMoney(netCashVsDebt)}</strong>
-              <div style="font-size:0.74rem;color:var(--sage);font-weight:600">+$1,460/mo saved</div>
+              <div style="font-size:0.74rem;color:var(--teal);font-weight:600">+$1,460/mo saved</div>
             </div>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function render(root, state) {
           <div class="sim-stat">
             <small>Debt-Free Timeline</small>
             <strong>${sim.accelerated.months} months</strong>
-            <div style="font-size:0.74rem;color:var(--sage);font-weight:600">${sim.monthsSaved} months faster</div>
+            <div style="font-size:0.74rem;color:var(--teal);font-weight:600">${sim.monthsSaved} months faster</div>
           </div>
           <div class="sim-stat">
             <small>Interest Saved</small>
