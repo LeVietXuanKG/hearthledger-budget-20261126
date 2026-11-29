@@ -1,7 +1,7 @@
 import { INITIAL_WORKSPACE } from './seed-household.js';
 import { computeBudgetSummary } from '../math/cashflow-math.js';
 
-const STORAGE_KEY = 'tallymark_workspace_v3';
+const STORAGE_KEY = 'tallymark_workspace_v4';
 const listeners = new Set();
 
 function clone(obj) {
@@ -13,7 +13,9 @@ function loadWorkspace() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return clone(INITIAL_WORKSPACE);
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.months || !parsed.months['2026-11']) return clone(INITIAL_WORKSPACE);
+    if (!parsed || !parsed.months || !parsed.months['2026-11'] || !parsed.history || parsed.history.length < 12) {
+      return clone(INITIAL_WORKSPACE);
+    }
     return parsed;
   } catch {
     return clone(INITIAL_WORKSPACE);
@@ -40,6 +42,7 @@ export function getActiveMonthState() {
   return {
     ...month,
     householdName: workspace.householdName,
+    assets: workspace.assets,
     goals: workspace.goals,
     debts: workspace.debts,
     debtStrategy: workspace.debtStrategy,

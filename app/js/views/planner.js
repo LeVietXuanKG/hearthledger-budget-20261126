@@ -6,7 +6,7 @@ import {
 } from '../math/cashflow-math.js';
 import { escapeHtml } from '../charts/ledger-charts.js';
 
-export function render(root, state, { store }) {
+export function renderEnvelopesPlanner(root, state, { store }) {
   const summary = computeBudgetSummary(state);
   const paychecks = computePaycheckPlan(state);
   const subs = computeSubscriptionAudit(state.subscriptions);
@@ -23,7 +23,7 @@ export function render(root, state, { store }) {
             <span class="env-dot" style="background:${env.color}"></span>
             <div>
               <strong>${escapeHtml(env.name)}</strong>
-              <div style="font-size:0.7rem;color:var(--ink-muted)">Paycheck #${env.paycheck} · ${env.bucket.toUpperCase()}</div>
+              <div style="font-size:0.69rem;color:var(--ink-muted)">Paycheck #${env.paycheck} · ${env.bucket.toUpperCase()}</div>
             </div>
           </div>
         </td>
@@ -130,6 +130,10 @@ export function render(root, state, { store }) {
           <div class="paycheck-grid">
             ${renderPayBox(paychecks.p1)}
             ${renderPayBox(paychecks.p2)}
+          </div>
+          <div class="audit-bar" style="margin-top:7px">
+            <span><strong>Prior-Month Rollover: +${formatMoney(summary.totalRollover)}</strong> · Trimmed subs free <strong>+${formatMoney(subs.trimmedMonthly)}/mo</strong></span>
+            <a href="#/bills" style="font-weight:800;color:#0B5C47">Bills Calendar &rarr;</a>
           </div>
         </div>
       </div>

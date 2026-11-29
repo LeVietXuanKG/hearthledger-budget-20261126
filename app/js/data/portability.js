@@ -17,6 +17,19 @@ export function exportTransactionsCsv(monthState) {
   return rows.join('\n');
 }
 
+export function exportFullYearCsv(workspace) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Month', 'Date', 'Type', 'Merchant', 'Envelope', 'Amount', 'Note'].map(esc).join(',')];
+  for (const key of Object.keys(workspace.months).sort()) {
+    const m = workspace.months[key];
+    const envMap = new Map(m.envelopes.map((e) => [e.id, e.name]));
+    for (const tx of m.transactions) {
+      rows.push([key, tx.date, tx.type, tx.merchant, envMap.get(tx.envelopeId) || tx.envelopeId, tx.amount.toFixed(2), tx.note].map(esc).join(','));
+    }
+  }
+  return rows.join('\n');
+}
+
 export function exportWorkspaceJson(workspace) {
   return JSON.stringify(workspace, null, 2);
 }

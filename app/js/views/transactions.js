@@ -1,13 +1,14 @@
 import { formatMoney } from '../math/cashflow-math.js';
-import { exportTransactionsCsv } from '../data/portability.js';
+import { exportFullYearCsv, exportTransactionsCsv } from '../data/portability.js';
 import { escapeHtml } from '../charts/ledger-charts.js';
 
 let searchQuery = '';
 let filterEnvelope = 'all';
 let filterType = 'all';
 
-export function render(root, state, { store, openQuickAdd }) {
+export function renderTransactionsLedger(root, state, { store, openQuickAdd }) {
   const envMap = new Map(state.envelopes.map((e) => [e.id, e]));
+  const totalYearTx = Object.values(store.getWorkspace().months).reduce((s, m) => s + m.transactions.length, 0);
 
   const filtered = state.transactions.filter((tx) => {
     if (filterType !== 'all' && tx.type !== filterType) return false;
@@ -31,7 +32,7 @@ export function render(root, state, { store, openQuickAdd }) {
         <td class="num" style="white-space:nowrap">${escapeHtml(tx.date)}</td>
         <td>
           <strong>${escapeHtml(tx.merchant)}</strong>
-          ${tx.note ? `<div style="font-size:0.73rem;color:var(--ink-muted)">${escapeHtml(tx.note)}</div>` : ''}
+          ${tx.note ? `<div style="font-size:0.71rem;color:var(--ink-muted)">${escapeHtml(tx.note)}</div>` : ''}
         </td>
         <td><span class="badge badge-neutral">${escapeHtml(isInc ? 'Household Income' : (env?.name || tx.envelopeId))}</span></td>
         <td class="r ${isInc ? 'amt-income' : 'amt-expense'}">${isInc ? '+' : '-'}${formatMoney(tx.amount, 2)}</td>
@@ -44,10 +45,11 @@ export function render(root, state, { store, openQuickAdd }) {
     <section class="page-head">
       <div>
         <h1>${escapeHtml(state.monthLabel)} Transactions Ledger</h1>
-        <p>${filtered.length} matching entries · Inflow <strong class="num">${formatMoney(filteredInflow, 2)}</strong> · Outflow <strong class="num">${formatMoney(filteredOutflow, 2)}</strong></p>
+        <p>${filtered.length} entries this month (${totalYearTx} across 12 months) · Inflow <strong class="num">${formatMoney(filteredInflow, 2)}</strong> · Outflow <strong class="num">${formatMoney(filteredOutflow, 2)}</strong></p>
       </div>
       <div class="head-tools">
-        <button type="button" class="btn btn-secondary" id="export-csv-btn">Export CSV</button>
+        <button type="button" class="btn btn-secondary" id="export-csv-btn">Month CSV</button>
+        <button type="button" class="btn btn-secondary" id="export-all-csv-btn">12-Mo CSV</button>
         <button type="button" class="btn btn-primary" id="ledger-add-btn">+ Log Transaction</button>
       </div>
     </section>
@@ -88,28 +90,30 @@ export function render(root, state, { store, openQuickAdd }) {
   const searchInput = root.querySelector('#tx-search');
   searchInput?.addEventListener('input', () => {
     searchQuery = searchInput.value;
-    render(root, state, { store, openQuickAdd });
+    renderTransactionsLedger(root, state, { store, openQuickAdd });
     const next = root.querySelector('#tx-search');
     if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
   });
   root.querySelector('#tx-filter-env')?.addEventListener('change', (e) => {
     filterEnvelope = e.target.value;
-    render(root, state, { store, openQuickAdd });
+    renderTransactionsLedger(root, state, { store, openQuickAdd });
   });
   root.querySelector('#tx-filter-type')?.addEventListener('change', (e) => {
     filterType = e.target.value;
-    render(root, state, { store, openQuickAdd });
+    renderTransactionsLedger(root, state, { store, openQuickAdd });
   });
   root.querySelector('#ledger-add-btn')?.addEventListener('click', () => openQuickAdd());
-  root.querySelector('#export-csv-btn')?.addEventListener('click', () => {
-    const blob = new Blob([exportTransactionsCsv(state)], { type: 'text/csv;charset=utf-8' });
+  const dl = (csv, name) => {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tallymark-${state.monthKey}.csv`;
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
+  };
+  root.querySelector('#export-csv-btn')?.addEventListener('click', () => dl(exportTransactionsCsv(state), `tallymark-${state.monthKey}.csv`));
+  root.querySelector('#export-all-csv-btn')?.addEventListener('click', () => dl(exportFullYearCsv(store.getWorkspace()), 'tallymark-2026-annual.csv'));
   root.querySelectorAll('[data-del-tx]').forEach((btn) => {
     btn.addEventListener('click', () => store.deleteTransaction(btn.getAttribute('data-del-tx')));
   });
