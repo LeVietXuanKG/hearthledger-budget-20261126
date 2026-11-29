@@ -23,8 +23,8 @@ function publishTallymarkSite(): void {
   copyDirectoryFresh(join(PROJECT_ROOT, 'app'), join(OUTPUT_DIR, 'app'));
   copyDirectoryFresh(join(PROJECT_ROOT, 'screenshots'), join(OUTPUT_DIR, 'screenshots'));
 
-  const dossierPayload = buildDossier(OUTPUT_DIR, DOSSIER_CAPS);
-  writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossierPayload);
+  const dossierJson = buildDossier(OUTPUT_DIR, DOSSIER_CAPS);
+  writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossierJson);
 }
 
 publishTallymarkSite();

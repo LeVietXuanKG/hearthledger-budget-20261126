@@ -1,13 +1,8 @@
-import {
-  computeRule503020,
-  formatMoney,
-  setDebtSimulation,
-  updateGoalContribution,
-} from '../store.js';
-import { simulateDebtPayoff } from '../debt-math.js';
-import { escapeHtml, renderDebtPayoffSvg } from '../charts.js';
+import { computeRule503020, formatMoney } from '../math/cashflow-math.js';
+import { simulateDebtPayoff } from '../math/debt-payoff.js';
+import { escapeHtml, renderDebtPayoffSvg } from '../charts/ledger-charts.js';
 
-export function render(root, state) {
+export function render(root, state, { store }) {
   const rule = computeRule503020(state);
   const sim = simulateDebtPayoff(state.debts, state.debtExtraMonthly, state.debtStrategy);
   const emergencyGoal = state.goals[0];
@@ -15,6 +10,8 @@ export function render(root, state) {
   const runwayMonths = emergencyGoal ? emergencyGoal.current / monthlyNeeds : 0;
 
   const totalSavedCash = state.goals.reduce((s, g) => s + Number(g.current || 0), 0);
+  const totalGoalMonthly = state.goals.reduce((s, g) => s + Number(g.monthly || 0), 0);
+  const totalMinPay = state.debts.reduce((s, d) => s + Number(d.minPay || 0), 0);
   const netCashVsDebt = totalSavedCash - sim.totalDebt;
 
   const goalsHtml = state.goals.map((g, idx) => {
@@ -22,7 +19,7 @@ export function render(root, state) {
     const rem = Math.max(0, g.target - g.current);
     const monthsLeft = rem === 0 ? 0 : Math.ceil(rem / Math.max(1, g.monthly));
     const dynNote = idx === 0
-      ? `Covers ${runwayMonths.toFixed(1)} of 6.0 months of core Needs (${formatMoney(monthlyNeeds)}/mo)`
+      ? `Covers ${runwayMonths.toFixed(1)} of 6.0 mo core Needs (${formatMoney(monthlyNeeds)}/mo)`
       : g.note;
     return `
       <div class="goal-card">
@@ -35,7 +32,7 @@ export function render(root, state) {
         </div>
         <div class="goal-meta">
           <span>${escapeHtml(dynNote)}</span>
-          <span class="num">${monthsLeft === 0 ? 'Funded ✓' : `${monthsLeft} mo left @ `}<input class="budget-input" style="width:68px;padding:2px 5px;font-size:0.78rem" type="number" min="25" step="25" value="${g.monthly}" data-goal-mo="${g.id}" aria-label="Monthly funding for ${escapeHtml(g.name)}">/mo</span>
+          <span class="num">${monthsLeft === 0 ? 'Funded ✓' : `${monthsLeft} mo @ `}<input class="budget-input" style="width:62px;padding:2px 4px;font-size:0.75rem" type="number" min="25" step="25" value="${g.monthly}" data-goal-mo="${g.id}" aria-label="Monthly funding for ${escapeHtml(g.name)}">/mo</span>
         </div>
       </div>
     `;
@@ -53,7 +50,7 @@ export function render(root, state) {
   const stratDiff = sim.alternate.totalInterest - sim.accelerated.totalInterest;
   const stratNote = stratDiff > 1
     ? `${sim.strategy === 'avalanche' ? 'Avalanche' : 'Snowball'} saves ${formatMoney(stratDiff)} more interest than ${sim.strategy === 'avalanche' ? 'Snowball' : 'Avalanche'}.`
-    : 'Both strategies yield nearly identical interest on these balances.';
+    : 'Both strategies yield similar total interest on these balances.';
 
   root.innerHTML = `
     <section class="page-head">
@@ -72,7 +69,7 @@ export function render(root, state) {
         <div class="card">
           <div class="card-head">
             <h2>Household Savings &amp; Sinking Funds</h2>
-            <small>Edit monthly funding to recalculate ETA</small>
+            <small>${formatMoney(totalGoalMonthly)}/mo funded · Edit to recalculate ETA</small>
           </div>
           <div class="goal-list">${goalsHtml}</div>
         </div>
@@ -86,17 +83,17 @@ export function render(root, state) {
             <div class="sim-stat">
               <small>Cash &amp; Sinking</small>
               <strong>${formatMoney(totalSavedCash)}</strong>
-              <div style="font-size:0.74rem;color:var(--ink-muted)">4 funded goals</div>
+              <div style="font-size:0.72rem;color:var(--ink-muted)">4 funded goals</div>
             </div>
             <div class="sim-stat">
               <small>Total Debt</small>
-              <strong style="color:var(--coral)">${formatMoney(sim.totalDebt)}</strong>
-              <div style="font-size:0.74rem;color:var(--ink-muted)">3 active accounts</div>
+              <strong style="color:var(--terra)">${formatMoney(sim.totalDebt)}</strong>
+              <div style="font-size:0.72rem;color:var(--ink-muted)">3 active accounts</div>
             </div>
             <div class="sim-stat">
               <small>Net Liquid</small>
               <strong>${netCashVsDebt >= 0 ? '+' : ''}${formatMoney(netCashVsDebt)}</strong>
-              <div style="font-size:0.74rem;color:var(--teal);font-weight:600">+$1,460/mo saved</div>
+              <div style="font-size:0.72rem;color:var(--emerald);font-weight:600">+${formatMoney(totalGoalMonthly)}/mo saved</div>
             </div>
           </div>
         </div>
@@ -110,8 +107,8 @@ export function render(root, state) {
 
         <div class="sim-controls">
           <div class="seg-toggle" role="group" aria-label="Payoff strategy">
-            <button type="button" data-strat="avalanche" class="${sim.strategy === 'avalanche' ? 'active' : ''}">Avalanche (Highest APR)</button>
-            <button type="button" data-strat="snowball" class="${sim.strategy === 'snowball' ? 'active' : ''}">Snowball (Lowest Bal)</button>
+            <button type="button" data-strat="avalanche" class="${sim.strategy === 'avalanche' ? 'active' : ''}">Avalanche (High APR)</button>
+            <button type="button" data-strat="snowball" class="${sim.strategy === 'snowball' ? 'active' : ''}">Snowball (Low Bal)</button>
           </div>
           <label class="slider-wrap">
             <span>Extra/mo: <strong class="num" id="extra-val">${formatMoney(sim.extraMonthly)}</strong></span>
@@ -123,27 +120,27 @@ export function render(root, state) {
           <div class="sim-stat">
             <small>Debt-Free Timeline</small>
             <strong>${sim.accelerated.months} months</strong>
-            <div style="font-size:0.74rem;color:var(--teal);font-weight:600">${sim.monthsSaved} months faster</div>
+            <div style="font-size:0.72rem;color:var(--emerald);font-weight:600">${sim.monthsSaved} months faster</div>
           </div>
           <div class="sim-stat">
             <small>Interest Saved</small>
             <strong>${formatMoney(sim.interestSaved)}</strong>
-            <div style="font-size:0.74rem;color:var(--ink-muted)">Total int: ${formatMoney(sim.accelerated.totalInterest)}</div>
+            <div style="font-size:0.72rem;color:var(--ink-muted)">Total int: ${formatMoney(sim.accelerated.totalInterest)}</div>
           </div>
           <div class="sim-stat">
             <small>Total Monthly Pay</small>
-            <strong>${formatMoney(state.debts.reduce((s, d) => s + d.minPay, 0) + sim.extraMonthly)}</strong>
-            <div style="font-size:0.74rem;color:var(--ink-muted)">$600 min + ${formatMoney(sim.extraMonthly)} extra</div>
+            <strong>${formatMoney(totalMinPay + sim.extraMonthly)}</strong>
+            <div style="font-size:0.72rem;color:var(--ink-muted)">${formatMoney(totalMinPay)} min + ${formatMoney(sim.extraMonthly)} extra</div>
           </div>
         </div>
 
         ${renderDebtPayoffSvg(sim)}
         <div class="chart-caption">
-          <span>Payoff order: ${escapeHtml(sim.accelerated.order.join(' → '))}</span>
+          <span>Order: ${escapeHtml(sim.accelerated.order.join(' → '))}</span>
           <span>${escapeHtml(stratNote)}</span>
         </div>
 
-        <table class="plan-table" style="margin-top:10px">
+        <table class="data-table" style="margin-top:7px">
           <thead>
             <tr><th>Account</th><th class="r">Balance</th><th class="r">APR</th><th class="r">Minimum</th></tr>
           </thead>
@@ -154,16 +151,16 @@ export function render(root, state) {
   `;
 
   root.querySelectorAll('[data-strat]').forEach((btn) => {
-    btn.addEventListener('click', () => setDebtSimulation(btn.getAttribute('data-strat'), state.debtExtraMonthly));
+    btn.addEventListener('click', () => store.setDebtSimulation(btn.getAttribute('data-strat'), state.debtExtraMonthly));
   });
   const slider = root.querySelector('#debt-extra-slider');
   slider?.addEventListener('input', () => {
     const lbl = root.querySelector('#extra-val');
     if (lbl) lbl.textContent = formatMoney(slider.value);
   });
-  slider?.addEventListener('change', () => setDebtSimulation(state.debtStrategy, Number(slider.value)));
+  slider?.addEventListener('change', () => store.setDebtSimulation(state.debtStrategy, Number(slider.value)));
 
   root.querySelectorAll('[data-goal-mo]').forEach((inp) => {
-    inp.addEventListener('change', () => updateGoalContribution(inp.getAttribute('data-goal-mo'), inp.value));
+    inp.addEventListener('change', () => store.updateGoalContribution(inp.getAttribute('data-goal-mo'), inp.value));
   });
 }

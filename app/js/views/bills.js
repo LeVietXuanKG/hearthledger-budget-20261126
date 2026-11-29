@@ -1,31 +1,29 @@
-import {
-  DAYS_IN_MONTH,
-  TODAY_DAY,
-  formatMoney,
-  toggleBillPaid,
-} from '../store.js';
-import { escapeHtml } from '../charts.js';
+import { formatMoney } from '../math/cashflow-math.js';
+import { escapeHtml } from '../charts/ledger-charts.js';
 
-export function render(root, state) {
+export function render(root, state, { store }) {
   const paidBills = state.bills.filter((b) => b.paid);
   const unpaidBills = state.bills.filter((b) => !b.paid);
   const totalBills = state.bills.reduce((s, b) => s + b.amount, 0);
   const paidTotal = paidBills.reduce((s, b) => s + b.amount, 0);
   const unpaidTotal = unpaidBills.reduce((s, b) => s + b.amount, 0);
+  const mShort = state.shortMonth.split(' ')[0];
 
-  // Nov 1, 2026 is a Sunday (offset 0)
   const dows = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const calCells = [];
-  for (let d = 1; d <= DAYS_IN_MONTH; d++) {
+  for (let pad = 0; pad < (state.firstWeekday || 0); pad++) {
+    calCells.push('<div class="cal-cell" style="opacity:0.35"></div>');
+  }
+  for (let d = 1; d <= state.daysInMonth; d++) {
     const dayBills = state.bills.filter((b) => b.dueDay === d);
     const isPayday = d === 1 || d === 15;
     const pills = [
-      isPayday ? `<div class="cal-pill pay">+$3,925 Payday</div>` : '',
+      isPayday ? '<div class="cal-pill pay">+$3,925 Payday</div>' : '',
       ...dayBills.map((b) => `<div class="cal-pill bill ${b.paid ? 'paid' : ''}" title="${escapeHtml(b.name)} ${formatMoney(b.amount)}">${escapeHtml(b.name.split(' ')[0])} ${formatMoney(b.amount)}</div>`),
     ].join('');
     calCells.push(`
-      <div class="cal-cell ${d === TODAY_DAY ? 'today' : ''}">
-        <div class="cal-day"><span>${d}</span>${d === TODAY_DAY ? '<span style="color:var(--cobalt)">Today</span>' : ''}</div>
+      <div class="cal-cell ${d === state.todayDay ? 'today' : ''}">
+        <div class="cal-day"><span>${d}</span>${d === state.todayDay ? '<span style="color:var(--pine)">Today</span>' : ''}</div>
         ${pills}
       </div>
     `);
@@ -39,7 +37,7 @@ export function render(root, state) {
           <input class="bill-check" type="checkbox" data-bill-id="${bill.id}" ${bill.paid ? 'checked' : ''}>
           <span class="bill-meta">
             <strong>${escapeHtml(bill.name)}</strong>
-            <small>Nov ${bill.dueDay} · ${bill.autopay ? 'Autopay enabled' : 'Manual payment needed'}</small>
+            <small>${escapeHtml(mShort)} ${bill.dueDay} · ${bill.autopay ? 'Autopay enabled' : 'Manual payment needed'}</small>
           </span>
         </span>
         <span class="bill-right">
@@ -52,11 +50,11 @@ export function render(root, state) {
   root.innerHTML = `
     <section class="page-head">
       <div>
-        <h1>November 2026 Bills &amp; Payday Calendar</h1>
+        <h1>${escapeHtml(state.monthLabel)} Bills &amp; Payday Calendar</h1>
         <p>${paidBills.length} of ${state.bills.length} recurring bills paid (${formatMoney(paidTotal)} of ${formatMoney(totalBills)}) · ${formatMoney(unpaidTotal)} remaining</p>
       </div>
       <div class="head-tools">
-        <span class="badge badge-ok">Paydays: Nov 1 &amp; Nov 15</span>
+        <span class="badge badge-ok">Paydays: ${escapeHtml(mShort)} 1 &amp; 15</span>
         <span class="badge badge-warn">Due Remaining: ${formatMoney(unpaidTotal)}</span>
       </div>
     </section>
@@ -65,7 +63,7 @@ export function render(root, state) {
       <div class="card">
         <div class="card-head">
           <h2>Monthly Due-Date Grid</h2>
-          <small>Highlight shows Day ${TODAY_DAY}</small>
+          <small>Highlight shows Day ${state.todayDay}</small>
         </div>
         <div class="cal-grid">
           ${dows.map((d) => `<div class="cal-dow">${d}</div>`).join('')}
@@ -76,7 +74,7 @@ export function render(root, state) {
       <div class="card">
         <div class="card-head">
           <h2>Recurring Bill Checklist</h2>
-          <small>Click checkbox to mark paid</small>
+          <small>Check off to update Safe to Spend</small>
         </div>
         <div class="bill-list">${checklistHtml}</div>
       </div>
@@ -84,6 +82,6 @@ export function render(root, state) {
   `;
 
   root.querySelectorAll('[data-bill-id]').forEach((cb) => {
-    cb.addEventListener('change', () => toggleBillPaid(cb.getAttribute('data-bill-id')));
+    cb.addEventListener('change', () => store.toggleBillPaid(cb.getAttribute('data-bill-id')));
   });
 }
